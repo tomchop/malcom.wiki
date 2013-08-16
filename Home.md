@@ -1,1 +1,1 @@
-Welcome to the malcom wiki!
+Welcome to the malcom wiki! You can check the quickstart [here](Quickstart)
