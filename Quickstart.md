@@ -1,4 +1,12 @@
-Malcom has, as of today, three main tabs:
+Malcom is a tool used for traffic and network artifact analysis of malware communications. It can also be a great source to gather intelligence on since it can easily be queried and the link between elements are visually represented.
+
+I use Malcom for three main purposes:
+
+* **Quickly determine if a host, IP, or URL is "known-bad"** (i.e. it has been flagged as being malicious by other websites or sources).
+
+* **Get some intelligence on what relates two different elements.** For example, you could see that several different hosts are pointing to a same IP address (or small AS), which has been seen in previous attacks. Eventually, you could also see what those same hosts have been registered by three different email addresses, which have also been seen in phishing kits.
+
+* **Get a detailed overview of the kind of network traffic patterns a host is displaying.** Is it pinging specific IP addresses? Is it sending SMTP traffic? Is it part of a botnet? What kind of C&C infrastructure is being used?
 
 ## Dataset
 
@@ -23,10 +31,14 @@ Url highlighted
 
 ## Feeds
 
-Feeds allow to gather data or intelligence from external sources to be incorporated into Malcom's engine. As of this writing, only one feed has been created into Malcom, and it gets its data from ZeusTracker. Feeds are pretty straightforward to create. A wiki article on how to create feeds will be posted soon.
+Feeds allow to gather data or intelligence from external sources to be incorporated into Malcom's engine. As of this writing, only one feed has been created into Malcom, and it gets its data from ZeusTracker. Feeds are pretty straightforward to create - a wiki article on how to create feeds will be posted soon.
+
+Feeds can include anything from 
 
 ![feeds.png](http://direct.tomchop.me/malcom/feeds.png)
 Available feeds (only one for now!)
+
+
 
 ## Sniffer
 
