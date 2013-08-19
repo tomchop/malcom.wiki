@@ -1,8 +1,8 @@
-* [Intro](#intro)
-* [Generic process](#generic-process)
-    * [The `feed` class](#the-feed-class)
-    * [Writing the `update()` method](#writing-the-update-method)
-* [Example: ZeusTrackerBinaries](#example-zeustrackerbinaries)
+* [Intro](https://github.com/tomchop/malcom/wiki/Adding-feeds-to-Malcom#intro)
+* [Generic process](https://github.com/tomchop/malcom/wiki/Adding-feeds-to-Malcom#generic-process)
+    * [The `feed` class](https://github.com/tomchop/malcom/wiki/Adding-feeds-to-Malcom#the-feed-class)
+    * [Writing the `update()` method](https://github.com/tomchop/malcom/wiki/Adding-feeds-to-Malcom#writing-the-update-method)
+* [Example: ZeusTrackerBinaries](https://github.com/tomchop/malcom/wiki/Adding-feeds-to-Malcom#example-zeustrackerbinaries)
 
 ## Intro
 
