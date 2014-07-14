@@ -163,7 +163,7 @@ If nothing is found, an empty response is returned:
 }
 ```
 
-## Seeing if an arbitrary element is suspicious: `/api/evil/`
+## Recursively finding evil: `/api/evil/`
 
 This takes all nodes matching an input query (in the same format than the `/api/query/` API) and will hop from neighbor to neighbor checking if it finds elements that have been tagged `evil`. When successful, it will return the whole chain. For example, this might come in handy if a sample is contacting a domain that was previously seen hosting malware.
 
