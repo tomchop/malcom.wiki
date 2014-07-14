@@ -9,7 +9,7 @@ curl <your Malcom host>:8080/api/query?value=malcom.io -H "X-Malcom-API-Key: <co
 ```
 If you have redirections, you might want to pass the The `-L` flag to `curl` to follow them
 
-## Querying the database: `/api/query`
+## Querying the database: `/api/query/`
 
 Malcom's database can be queried freely launching `GET` requests to its web API located at `/api/query/`. Since values may vary from element type to element type, to get an idea of what parameters you can pass, have a look at the `/dataset` view.
 
@@ -72,8 +72,143 @@ The response is a JSON blob, similar to this:
 * `elements`: An array of elements returned by the query. These can be of different types, and usually have different fields.
 * `chrono_query` and `chrono_count`: The time it took to run the query and to count results.
 
-## Seeing if an arbitrary element is suspicious: `/api/evil`
+If nothing is found, the following is returned:
 
-You can easily check if Malcom has an element in its database, and if one of it's neighbors is tagged evil. For example, this might come in handy if a new domain is resolving to an IP that was previously associated with a malicious domain.
+```json
+{
+  "elements": [],
+  "total_results": 0,
+  "fields": [
+    ["value", "Value"],
+    ["type", "Type"],
+    ["tags", "Tags"]
+  ],
+  "chrono_query": "0:00:00.450309",
+  "chrono_count": "0:00:00.001948",
+  "per_page": 50,
+  "page": 0
+}
+```
+
+## Requesting a node's neighbors: `/api/neighbors/`
+
+This takes all nodes matching an input query and returns all immediate neighbors for such nodes, and corresponding links.
+
+For example, a GET request to `malcom:8080/api/neighbors/?value=bevrifuli.geohats.com` will yield:
+
+```json
+{
+  "nodes": [
+    {
+      "last_analysis": {
+        "$date": 1405338044878
+      },
+      "next_analysis": {
+        "$date": 1405359644878
+      },
+      "tags": [],
+      "fields": [
+        [ "value", "Value"],
+        [ "type", "Type"],
+        [ "tags", "Tags"],
+        [ "date_updated", "Updated"],
+        [ "date_created", "Created"],
+        [ "last_analysis", "Analyzed"]
+      ],
+      "value": "bevrifuli.geohats.com",
+      "date_created": {
+        "$date": 1405316440420
+      },
+      "refresh_period": 21600,
+      "_id": {
+        "$oid": "53c36d584374d35c84e57e4e"
+      },
+      "type": "hostname",
+      "whois": "Whois resolution failed"
+    },
+    {...},
+  ],
+  "edges": [
+    {
+      "attribs": "host",
+      "src": {
+        "$oid": "53c36d5a4374d320aae58118"
+      },
+      "dst": {
+        "$oid": "53c36d584374d35c84e57e4e"
+      },
+      "first_seen": {
+        "$date": 1405316442882
+      },
+      "_id": {
+        "$oid": "53c36d5a4374d35c9ee57e4e"
+      },
+      "last_seen": {
+        "$date": 1405316442882
+      }
+    },
+    {...},
+  ]
+}
+```
+
+The `node` array and its elements have the same format as before. `edges` is an array of elements which contain the source (`src`) element's `_id` (`src`), the destination (`dst`) element's `_id`, and dates where this specific link was first seen and last seen. All `src` and `dst` values in the `edges` array match an `_id` in the `nodes` array.
+
+If nothing is found, an empty response is returned: 
+
+```json
+{
+  "nodes": [],
+  "edges": []
+}
+```
+
+## Seeing if an arbitrary element is suspicious: `/api/evil/`
+
+This takes all nodes matching an input query (in the same format than the `/api/query/` API) and will hop from neighbor to neighbor checking if it finds elements that have been tagged `evil`. When successful, it will return the whole chain. For example, this might come in handy if a sample is contacting a domain that was previously seen hosting malware.
+
+The `/api/evil/` API takes a `depth` parameter (defaults and max to 2), which is the recursion level that the function will use to hop from node to node until it finds an element tagged 'evil'. If the recursion limit is reached and Malcom didn't find anything, it will return an empty result for this element.
+
+For example, a GET request to `malcom:8080/api/evil/?value=bevrifuli.geohats.com` will yield the following JSON blob:
+
+```json
+{
+  "nodes": [
+    {...},
+  ],
+  "edges": [
+    {
+      "attribs": "host",
+      "src": {
+        "$oid": "53c36d5a4374d320aae58118"
+      },
+      "dst": {
+        "$oid": "53c36d584374d35c84e57e4e"
+      },
+      "first_seen": {
+        "$date": 1405316442882
+      },
+      "_id": {
+        "$oid": "53c36d5a4374d35c9ee57e4e"
+      },
+      "last_seen": {
+        "$date": 1405316442882
+      }
+    },
+    {...},
+  ]
+}
+```
+
+The `node` array and its elements have the same format as before. `edges` is an array of elements which contain the source (`src`) element's `_id` (`src`), the destination (`dst`) element's `_id`, and dates where this specific link was first seen and last seen. All `src` and `dst` values in the `edges` array match an `_id` in the `nodes` array.
+
+If nothing of interest is found for the given node, empty arrays are returned:
+
+```json
+{
+  "nodes": [],
+  "edges": []
+}
+```
 
 
