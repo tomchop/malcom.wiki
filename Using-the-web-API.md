@@ -4,12 +4,16 @@ Malcom has a web API that can be queried using any web client (`curl`, `wget`, `
 
 Malcom generates an API key for every user created in the database. The API key can be found in your account settings. Just point your browser to `/account/settings`. This API key has to be included as a header in your requests. The `curl` command for this is:
 
-```
+```bash
 curl <your Malcom host>:8080/api/query?value=malcom.io -H "X-Malcom-API-Key: <copy and paste your API key here>"
 ```
 If you have redirections, you might want to pass the The `-L` flag to `curl` to follow them
 
-## Querying the database: `/api/query/`
+## Querying the database
+
+Malcom opens some functions that allow for free database query.
+
+### Standard query: `/api/query/`
 
 Malcom's database can be queried freely launching `GET` requests to its web API located at `/api/query/`. Since values may vary from element type to element type, to get an idea of what parameters you can pass, have a look at the `/dataset` view.
 
@@ -90,7 +94,7 @@ If nothing is found, the following is returned:
 }
 ```
 
-## Requesting a node's neighbors: `/api/neighbors/`
+### Requesting a node's neighbors: `/api/neighbors/`
 
 This takes all nodes matching an input query and returns all immediate neighbors for such nodes, and corresponding links.
 
@@ -163,7 +167,7 @@ If nothing is found, an empty response is returned:
 }
 ```
 
-## Recursively finding evil: `/api/evil/`
+### Recursively finding evil: `/api/evil/`
 
 This takes all nodes matching an input query (in the same format than the `/api/query/` API) and will hop from neighbor to neighbor checking if it finds elements that have been tagged `evil`. When successful, it will return the whole chain. For example, this might come in handy if a sample is contacting a domain that was previously seen hosting malware.
 
@@ -211,4 +215,55 @@ If nothing of interest is found for the given node, empty arrays are returned:
 }
 ```
 
+## Sniffer sessions API
 
+Malcom opens some function that allow for querying sniffer sessions.
+
+### Get a session list: `/sniffer/sessionlist/`
+
+This will return a list of sniffer sessions. By default, all public sniffer sessions are returned. You can use the following parameters to tune your request.
+
+* `user`: Setting this parameter will have your own (private or not) sniffer sessions included in the response.
+* `private`: Setting this parameter will limit results to only session opened by you (public or not)
+* `page`: Responses are limited to 50 results. Increase this parameter to get the following 50 results.
+
+The response to `curl -H "X-Malcom-API-Key: xxxxxxxxxx-xxxxxxxxxx-xxxxxxxxxx-xxxxxxxxxx" malcom:8080/api/sniffer/sessionlist/` looks like this:
+
+```json
+{
+  "session_list": [
+    {
+      "status": "Stopped",
+      "name": "Test session 1",
+      "packets": 34,
+      "public": true,
+      "edges": 13,
+      "date_created": {
+        "$date": 1405277750208
+      },
+      "nodes": 11,
+      "id": "53c2d6361d41c85936853e70"
+    },
+    {
+      "status": "Stopped",
+      "name": "Test session 2",
+      "packets": 44,
+      "public": true,
+      "edges": 5,
+      "date_created": {
+        "$date": 1405277662323
+      },
+      "nodes": 11,
+      "id": "53c2d5de1d41c858f74944af"
+    },
+  ]
+}
+```
+
+### Obtain PCAP for session: `/sniffer/<session_id>/pcap`
+
+This will return the full, raw PCAP associated with a session. Use the `id` parameter from the `sessionlist` call. 
+
+```bash
+curl -H "X-Malcom-API-Key: xxxxxxxxxx-xxxxxxxxxx-xxxxxxxxxx-xxxxxxxxxx" malcom:8080/api/sniffer/53c2cfd31d41c857b73536bb/pcap > test_session.pcap
+```
