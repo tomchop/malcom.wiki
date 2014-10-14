@@ -5,7 +5,7 @@ Malcom has a web API that can be queried using any web client (`curl`, `wget`, `
 Malcom generates an API key for every user created in the database. The API key can be found in your account settings. Just point your browser to `/account/settings`. This API key has to be included as a header in your requests. The `curl` command for this is:
 
 ```bash
-curl <your Malcom host>:8080/api/query?value=malcom.io -H "X-Malcom-API-Key: <copy and paste your API key here>"
+curl <your Malcom host>:8080/api/query/?value=malcom.io -H "X-Malcom-API-Key: <copy and paste your API key here>"
 ```
 If you have redirections, you might want to pass the The `-L` flag to `curl` to follow them
 
@@ -19,9 +19,9 @@ Malcom's database can be queried freely launching `GET` requests to its web API 
 
 Common parameters include:
 
-* `value`: `curl <your Malcom host>:8080/api/query?value=malcom.io`
-* `type`: `curl <your Malcom host>:8080/api/query?type=url`
-* `tags`: `curl <your Malcom host>:8080/api/query?tags=zeus`
+* `value`: `curl <your Malcom host>:8080/api/query/?value=malcom.io`
+* `type`: `curl <your Malcom host>:8080/api/query/?type=url`
+* `tags`: `curl <your Malcom host>:8080/api/query/?tags=zeus`
 
 The response is a JSON blob, similar to this:
 
