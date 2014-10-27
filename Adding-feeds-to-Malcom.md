@@ -2,6 +2,7 @@
 * [Generic process](https://github.com/tomchop/malcom/wiki/Adding-feeds-to-Malcom#generic-process)
     * [The `feed` class](https://github.com/tomchop/malcom/wiki/Adding-feeds-to-Malcom#the-feed-class)
     * [Writing the `update()` method](https://github.com/tomchop/malcom/wiki/Adding-feeds-to-Malcom#writing-the-update-method)
+    * [Writing the `analyze()` method](https://github.com/tomchop/malcom/wiki/Adding-feeds-to-Malcom#writing-the-analyze-method)
 * [Example: ZeusTrackerBinaries](https://github.com/tomchop/malcom/wiki/Adding-feeds-to-Malcom#example-zeustrackerbinaries)
 
 ## Intro
@@ -33,7 +34,7 @@ All this is done by writing a class that inherits from `Feed` and saving it in t
 * `value`: This a unique representation of the element you decide to add.
 * `type`: This is the type of the element (e.g. an `Ip` element has a `type` set to `'ip'`). This is set automatically when you create new elements using their classes (e.g. `IP(ip='127.0.0.1')`)
 
-## Writing the `__init__` method
+### Writing the `__init__` method
 
 To build a feed, you have to create a class that inherits the `Feed` class in `feeds.feed`. The `Feed` class has all the attribuets Malcom needs to understand how to run a feed and get statistics out of it.
 
@@ -49,7 +50,7 @@ Most importantly, there's a virtual method called `update` that you will have to
 
 The update method is used to fetch data from a resource (it can be an URL, a file on your disk, a web service, whatever). The input format doesn't really matter, as long as you respect this one condition: you have to pass each data entry (a data entry can be an XML node, a JSON element, a CSV line, etc.) to the `analyze` function.
 
-### Helper functions
+#### Helper functions
 
 The `Feed` class has two helper functions: `update_xml` and `update_lines`. Both functions take the `source` attribute as a source for their data, and will call `analyze` automatically on each data entry.
 
@@ -58,13 +59,13 @@ The `Feed` class has two helper functions: `update_xml` and `update_lines`. Both
 
 Using these helper functions is not mandatory, you can always use `urllib2` or `requests` to achieve the same effect - as long as you pass every data entry to the `analyze` function individually.
 
-## Writing the `analyze` method
+### Writing the `analyze` method
 
 The `analyze` method is where the data entry is translated to objects to be inserted in the Malcom database.
 
-The `analyze` method expects **a single data entry** as an input. From this data entry, it should be able to extract one or more elements to be added to the database. This part is really sensitive since it is here that you qualify information; effectively going from raw data, to information, to actionable intel.
+The `analyze` method expects **a single data entry** as an input. From this data entry, it should be able to extract one or more elements to be added to the database. This part is really sensitive since it is here that you qualify information, effectively going from raw data, to information, to actionable intel.
 
-### How to keep a consistent database
+## How to keep a consistent database
 
 The following guidelines are how feeds in the Malcom trunk are created, and it is how you should be creating them too to keep a consistent database. As a rule of thumb, elements should be created devoid of all malicious context, and linked to `Evil` objects to represent the maliciousness. This turns out to be very flexible when qualifying network artifacts: you can add, remove, modify maliciousness, and pivot on the maliciousness itself to jump across two otherwise unrelated elements.
 
@@ -97,11 +98,7 @@ evil_elt = Evil(value=evil)
 self.commit_to_db(hostname_elt, evil_elt, attributes='C&C')
 ```
 
-
-
-
-
-## Example: ZeusTrackerBinaries
+## Concrete example: ZeusTrackerBinaries
 
 It's best to learn by example. Let's take a look at how the ZeusTrackerBinaries feed is built.
 
@@ -219,3 +216,7 @@ def analyze(self, dict):
 ```
 
 The important part is at the end, where the `Evil` and `Url` elements are commited to the DB, and connected together. If the URL was already in base, it will still keep its old connections!
+
+### Shortcuts
+
+In the previous example, we commited the element to the DB manually. This provides good flexibility when several elements need to be added or complex connections need to be made. In the great majority of cases, you'll be dealing with feeds which produce two elements: An `Evil` element associated with an `URL`, `IP`, or `Hostname` element. If that's the case, then you can just have the `analytics` function return an `(elt, evil)` tuple.
