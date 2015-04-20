@@ -266,11 +266,11 @@ The response to `curl -H "X-Malcom-API-Key: xxxxxxxxxx-xxxxxxxxxx-xxxxxxxxxx-xxx
 }
 ```
 
-### Get data from PCAPs: `/api/sniffer/data/<session_id>/`
+### Extract data from sniffer sessions
 
 You can specify three parameters:
 
-#### `/api/sniffer/data/<session_id>/?all=1`
+#### All data: `/api/sniffer/data/<string:session_id>/?all=1`
 
 This will yield all data related to a given session ID:
 
@@ -299,13 +299,13 @@ This will yield all data related to a given session ID:
 Notable fields:
 
 * `status`: The session status (running or not)
-* `node_list`: The list of node IDs. Should you need extra details on these, you can issue a new call to "/api/query/" or `/api/sniffer/data/<session_id>/?elements=1` (see below)
+* `node_list`: The list of node IDs. Should you need extra details on these, you can issue a new call to `/api/query/` or `/api/sniffer/data/<string:session_id>/?elements=1` (see below)
 * `filter`: BPF used for this session
 * `pcap_filename`: The filename where Malcom stored the raw `.pcap`
 * `pcap`: Is a `.pcap` file available for this session?
 
 
-#### `/api/sniffer/data/<session_id>/?elements=1`
+#### Full element details: `/api/sniffer/data/<string:session_id>/?elements=1`
 
 This should be used when you want the details of elements contained in a sniffing session. To get all elements contained in a sniffing session, use the parameter `?elements=1`. This will return a `node_list` element containing all nodes in the sniffing session.
 
@@ -347,7 +347,7 @@ Example result:
 }
 ```
 
-#### `/api/sniffer/data/<session_id>/?evil=1`
+#### Evil element details: `/api/sniffer/data/<session_id>/?evil=1`
 
 This will filter elements from `/api/sniffer/data/<session_id>/?elements=1` only leaving out elements that have the `evil` tag set.
 
@@ -370,11 +370,11 @@ This function takes the following parameters as a POST request:
 
 A successful call will return a session ID.
 
-#### Control a session: `/api/sniffer/control/<string:session_id>/<string:action>`
+### Control a session: `/api/sniffer/control/<string:session_id>/<string:action>`
 
 Set the `action` parameter to `start` or `stop` so start or stop a sniffing session.
 
-#### Obtain PCAP for session: `/api/sniffer/pcap/<session_id>`
+### Obtain PCAP for session: `/api/sniffer/pcap/<session_id>`
 
 This will return the full, raw PCAP associated with a session. Use the `id` parameter from the `sessionlist` call. 
 
