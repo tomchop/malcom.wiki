@@ -27,47 +27,65 @@ The response is a JSON blob, similar to this:
 
 ```json
 {
-  "total_results": 206,
-  "fields": [
-    ["value", "Value"],
-    ["type", "Type"],
-    ["tags", "Tags"],
-    ["date_updated", "Updated"],
-    ["date_created", "Created"],
-    ["last_analysis", "Analyzed"]
-  ],
   "elements": [
     {
-      "status": "offline",
-      "feed": "ZeusTrackerBinaries",
-      "_id": {
-        "$oid": "53c2a8464374d3276a117247"
-      },
       "last_analysis": {
-        "$date": 1405266075202
+        "$date": 1429550682281
       },
-      "description": "URL: http://ictradinggroupltd.com/image1/bot.exe, status: offline, MD5 hash: ",
+      "next_analysis": {
+        "$date": 1429572282281
+      },
       "tags": [
-        "malware",
-        "zeus",
-        "evil",
-        "exe"
+        "search"
       ],
-      "link_value": "/nodes/value/ZeuS%20bot%20%28URL:%20http://ictradinggroupltd.com/image1/bot.exe%29",
-      "next_analysis": null,
-      "value": "ZeuS bot (URL: http://ictradinggroupltd.com/image1/bot.exe)",
-      "date_created": {
-        "$date": 1405265990146
+      "date_updated": {
+        "$date": 1429550682292
       },
-      "refresh_period": null,
-      "guid": "https://zeustracker.abuse.ch/monitor.php?host=ictradinggroupltd.com&id=e245b3ea17f905eeb52bc98beda0ae04",
-      "type": "evil",
-      "link_type": "/nodes/type/evil",
-      "md5": "No MD5"
-    },
+      "link_value": "/nodes/value/malcom.io",
+      "evil": {},
+      "value": "malcom.io",
+      "date_created": {
+        "$date": 1429550681802
+      },
+      "refresh_period": 21600,
+      "_id": {
+        "$oid": "553536591d41c8b9dd75aa3c"
+      },
+      "type": "hostname",
+      "link_type": "/nodes/type/hostname"
+    }
+  ],
+  "total_results": 1,
+  "fields": [
+    [
+      "value",
+      "Value"
     ],
-  "chrono_query": "0:00:00.011354",
-  "chrono_count": "0:00:00.001896"
+    [
+      "type",
+      "Type"
+    ],
+    [
+      "tags",
+      "Tags"
+    ],
+    [
+      "date_updated",
+      "Updated"
+    ],
+    [
+      "date_created",
+      "Created"
+    ],
+    [
+      "last_analysis",
+      "Analyzed"
+    ]
+  ],
+  "chrono_query": "0:00:00.001154",
+  "chrono_count": "0:00:00.000538",
+  "per_page": 50,
+  "page": 0
 }
 ```
 
@@ -98,7 +116,7 @@ If nothing is found, the following is returned:
 
 This takes all nodes matching an input query and returns all immediate neighbors for such nodes, and corresponding links.
 
-For example, a GET request to `malcom:8080/api/neighbors/?value=bevrifuli.geohats.com` will yield:
+For example, a GET request to `malcom:8080/api/neighbors/?value=malcom.io` will yield:
 
 ```json
 {
@@ -219,7 +237,7 @@ If nothing of interest is found for the given node, empty arrays are returned:
 
 Malcom opens some function that allow for querying sniffer sessions.
 
-### Get a session list: `/sniffer/sessionlist/`
+### Get a session list: `/api/sniffer/list/`
 
 This will return a list of sniffer sessions. By default, all public sniffer sessions are returned. You can use the following parameters to tune your request.
 
@@ -233,34 +251,130 @@ The response to `curl -H "X-Malcom-API-Key: xxxxxxxxxx-xxxxxxxxxx-xxxxxxxxxx-xxx
 {
   "session_list": [
     {
-      "status": "Stopped",
-      "name": "Test session 1",
-      "packets": 34,
+      "status": "Running",
+      "name": "dridex",
+      "packets": 1405,
       "public": true,
-      "edges": 13,
+      "edges": 7,
       "date_created": {
-        "$date": 1405277750208
+        "$date": 1429551276776
       },
-      "nodes": 11,
-      "id": "53c2d6361d41c85936853e70"
-    },
-    {
-      "status": "Stopped",
-      "name": "Test session 2",
-      "packets": 44,
-      "public": true,
-      "edges": 5,
-      "date_created": {
-        "$date": 1405277662323
-      },
-      "nodes": 11,
-      "id": "53c2d5de1d41c858f74944af"
-    },
+      "nodes": 5,
+      "id": "553538ac1d41c8b9dd75aa3e"
+    }
   ]
 }
 ```
 
-### Obtain PCAP for session: `/sniffer/<session_id>/pcap`
+### Get data from PCAPs: `/api/sniffer/data/<session_id>/`
+
+You can specify three parameters:
+
+#### `/api/sniffer/data/<session_id>/?all=1`
+
+This will yield all data related to a given session ID:
+
+```json
+{
+  "status": false,
+  "packet_count": 1405,
+  "name": "dridex",
+  "node_list": [
+    "553538b61d41c8b9dd75aa49",
+    "553538ad1d41c8b9dd75aa41",
+    "553538cf1d41c8b9dd75aa52",
+    [more node IDs],
+    "553538ad1d41c8b9dd75aa42",
+    "553538ec1d41c8b9dd75aa7f",
+    "553538d01d41c8b9dd75aa55"
+  ],
+  "id": "553538ac1d41c8b9dd75aa3e",
+  "filter": "ip and not host 127.0.0.1 and not host 172.16.254.1  and not host 172.16.254.137 ",
+  "pcap_filename": "553538ac1d41c8b9dd75aa3e-dridex.pcap",
+  "pcap": true,
+  "public": true
+}
+```
+
+Notable fields:
+
+* `status`: The session status (running or not)
+* `node_list`: The list of node IDs. Should you need extra details on these, you can issue a new call to "/api/query/" or `/api/sniffer/data/<session_id>/?elements=1` (see below)
+* `filter`: BPF used for this session
+* `pcap_filename`: The filename where Malcom stored the raw `.pcap`
+* `pcap`: Is a `.pcap` file available for this session?
+
+
+#### `/api/sniffer/data/<session_id>/?elements=1`
+
+This should be used when you want the details of elements contained in a sniffing session. To get all elements contained in a sniffing session, use the parameter `?elements=1`. This will return a `node_list` element containing all nodes in the sniffing session.
+
+Example result:
+
+```json
+{
+  "node_list": [
+    {
+      "domain": "-",
+      "last_analysis": {
+        "$date": 1429551278113
+      },
+      "next_analysis": {
+        "$date": 1429810478113
+      },
+      "tags": [
+        "dridex",
+        "sniffer"
+      ],
+      "country": "",
+      "ISP": "Private IP Address LAN",
+      "evil": {},
+      "bgp": "",
+      "value": "192.168.221.134",
+      "date_created": {
+        "$date": 1429551276817
+      },
+      "refresh_period": 259200,
+      "_id": {
+        "$oid": "553538ac1d41c8b9dd75aa3f"
+      },
+      "type": "ip",
+      "asn": "",
+      "name": ""
+    },
+    {...}
+  ]
+}
+```
+
+#### `/api/sniffer/data/<session_id>/?evil=1`
+
+This will filter elements from `/api/sniffer/data/<session_id>/?elements=1` only leaving out elements that have the `evil` tag set.
+
+
+api.add_resource(SnifferSessionDelete, '/api/sniffer/delete/<session_id>')
+api.add_resource(SnifferSessionStart, '/api/sniffer/new/', endpoint='malcom_api.session_start')
+
+#### Delete sniffer session: `/api/sniffer/delete/<session_id>`
+
+#### Create a new sniffer session: `/api/sniffer/new/`
+
+This function takes the following parameters as a POST request:
+
+* `pcapfile`: The pcap file you want to parse. Not specifying this will result in Malcom sniffing from the wire.
+* `session_name`: Session name (required)
+* `intercept_tls`: Intercept TLS traffic? (boolean, default is False)
+* `public`: Share this session with other users (boolean, default is True)
+* `start`: Start sniffing right away (boolean, default is False)
+* `filter`: BPF filter to use for this session
+
+A successful call will return a session ID.
+
+#### Control a session: `/api/sniffer/control/<string:session_id>/<string:action>`
+
+Set the `action` parameter to `start` or `stop` so start or stop a sniffing session.
+
+#### Obtain PCAP for session: `/api/sniffer/pcap/<session_id>`
 
 This will return the full, raw PCAP associated with a session. Use the `id` parameter from the `sessionlist` call. 
 
