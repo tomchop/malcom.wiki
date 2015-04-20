@@ -359,7 +359,7 @@ api.add_resource(SnifferSessionStart, '/api/sniffer/new/', endpoint='malcom_api.
 
 #### Create a new sniffer session: `/api/sniffer/new/`
 
-This function takes the following parameters as a POST request:
+This function takes the following `POST` parameters as a request:
 
 * `pcapfile`: The pcap file you want to parse. Not specifying this will result in Malcom sniffing from the wire.
 * `session_name`: Session name (required)
