@@ -1,7 +1,9 @@
 #To install Suricata
 
 sudo add-apt-repository ppa:oisf/suricata-stable
+
 sudo apt-get update
+
 sudo apt-get install suricata
 
 To check if Suricata is correctly installed: 
