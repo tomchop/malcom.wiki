@@ -1,13 +1,14 @@
 #To install Suricata
 
-sudo add-apt-repository ppa:oisf/suricata-stable
+_sudo add-apt-repository ppa:oisf/suricata-stable_
 
-sudo apt-get update
+_sudo apt-get update_
 
-sudo apt-get install suricata
+_sudo apt-get install suricata_
 
 To check if Suricata is correctly installed: 
-suricata -v
+
+_suricata -v_
 
 You stop Suricata service:
 
