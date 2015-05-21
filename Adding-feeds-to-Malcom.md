@@ -19,7 +19,7 @@ Feeds [should] follow the following generic process:
 
 1. Inherit from the `Feeds` class
 2. Fetch the content of the feed (RSS feed, webpage, system file, you name it). This is done with the `update` function.
-3. Parse the data entry and create elements that Malcom can understand. These elements are specified in `Malcom.datatypes.element`. For now, the elements available are `Url`, `Hostname`, `Ip`, `As`, and `Evil`.
+3. Parse the data entry and create elements that Malcom can understand. These elements are specified in `Malcom.datatypes.element`. For now, the elements available are `Url`, `Hostname`, `Ip`, and `As`.
 4. Save these elements to DB and connect them
 
 All you need for this is to write three methods:
@@ -67,36 +67,47 @@ The `analyze` method expects **a single data entry** as an input. From this data
 
 ## How to keep a consistent database
 
-The following guidelines are how feeds in the Malcom trunk are created, and it is how you should be creating them too to keep a consistent database. As a rule of thumb, elements should be created devoid of all malicious context, and linked to `Evil` objects to represent the maliciousness. This turns out to be very flexible when qualifying network artifacts: you can add, remove, modify maliciousness, and pivot on the maliciousness itself to jump across two otherwise unrelated elements.
-
-Basically, you should extract from every data entry at least two elements:
-
-* An `Evil` element; this will represent the "badness" of your feed. **This will hold the malicious context** for the second element
-* Another element (can be `Ip`, `Url`, `Hostname`, or any other element type in `Malcom.model.datatypes`) that will be linked to the aforementioned `Evil` element. This element should be **devoid of any malicious context** (since the info is all in the `Evil` element)
+The following guidelines are how feeds in the Malcom trunk are created, and it is how you should be creating them too to keep a consistent database. As a rule of thumb, raw elements (`Ip`, `Url`, `Hostname`) should be created devoid of all malicious context. The malicious context will be then added to the element (thanks to the wonders of schema-less databases!) using the `<element_object>.add_evil` method. You should extract at least one element (`Ip`, `Url`, `Hostname`, or any other element type in `Malcom.model.datatypes`) from every data entry provided to the `analytics()` function.
 
 As an example, if you have a data feed listing a C&C and a malware family on each line, such as this:
 
-`this-should-be-suspended.no-ip.org;Citadel-C&C`
+`this-should-be-suspended.no-ip.org;Citadel-C&C;online`
 
-You should create two elements: a `Hostname` element representing `this-should-be-suspended.no-ip.org`, and an `Evil` element representing `Citadel-C&C`.
+You should create a `Hostname` element representing `this-should-be-suspended.no-ip.org`:
 
-Both elements should be saved and then connected in the DB. We're gonna see how to do that in a minute.
+    h = Hostname(hostname='this-should-be-suspended.no-ip.org')
 
+Then, you should create a dictionary containing the intel you want to attach to this element:
+
+    family, infrastructure_type, status = 'Citadel-C&C'.split('-')
+    intel = {'family': family, 'infrastructure_type': infrastructure_type, 'status': status}
+
+Before calling `add_evil`, the `intel` dictionary needs to have a few mandatory keys:
+
+* `id` : This basically defines when the intel will be overwritten. Think of it as the "primary key" of your intel. For example, if you set this to the domain name, then if on the next feed run the type switches from `Citadel-C&C` to `Dridex-C&C`, it will overwrite the previous record, and you will lose the previous intel. If you set `id` to `domain+type`, then it will store every last occurrence of `domain` being a Citadel or Dridex C&C. It's up to you to choose when you want to overwrite and when you'd rather update. Since this situation is still pretty rare, `id` will probably set to `source` by default in the future. 
+* `source`: The source where the intel comes from. This key is added automatically if you use `update_xml` or `update_lines` to feed data to the `analytics` function.
+* `description`: A human-readable description of the intel. This is **why** the element was listed on the feed.
+* `date_added`: Optional - can come in handy if the feed has a timestamp for its entries. If not specified, it will be set to `datetime.datetime.utcnow()`.
+
+    intel['id'] = '{}{}'.format(domain, infrastructure_type)  # You can also MD5 the whole thing to save storage
+    intel['description'] = 'Listed as a {}. Status: {}'.format(infrastructure_type, status)
+    intel['source'] = 'InternalFeed1'  # This would be set to the feed name by default if using one of the helper methods
+    h.add_evil(intel)  # Done!
+ 
 ### How to insert elements into the DB
 
-The feeds class has a few methods that will help you through all this:
+You insert elements into the db using the `Feed.commit_to_db(element)` method. This method returns the element you just saved to the DB, so that you can connect it with other eventual elements.
 
-`Feed.commit_to_db(element, evil, attributes="")` - This is the method that you'll end-up using most of the time. It takes an regular element (`Hostname`, `Ip`, `Url`, etc.) and an `Evil` element. It saves them to the DB and then connects them together. The link attributes are specified in the `attributes` parameter.
+You would save the hostname we previously found with:
 
-To continue with our previous example, extracting, saving, and connecting a data entry is as simple as:
+    h_from_db = self.commit_to_db(h)
 
-```python
-print line # "this-should-be-suspended.no-ip.org;Citadel-C&C"
-hostname, evil = line.split(';')
-hostname_elt = Hostname(hostname=hostname)
-evil_elt = Evil(value=evil)
-self.commit_to_db(hostname_elt, evil_elt, attributes='C&C')
-```
+You can also link elements between them. For example, imagine the line you're analysing also has the IP address the domain resolved to at the time it was added. You can add it to the database and link it using the `Model.connect()` method:
+    
+    ip_from_db = self.commit_to_db(ip)
+    self.model.connect(h_from_db, ip_from_db)
+
+`connect` also takes an optional argument: `attribs`. This is the text that will show over the link when displayed in the graph.
 
 ## Concrete example: ZeusTrackerBinaries
 
@@ -105,118 +116,42 @@ It's best to learn by example. Let's take a look at how the ZeusTrackerBinaries 
 ```python
 class ZeusTrackerBinaries(Feed):
 
-	def __init__(self, name):
-		super(ZeusTrackerBinaries, self).__init__(name)
+    def __init__(self, name):
+        super(ZeusTrackerBinaries, self).__init__(name)
+        self.name = "ZeusTrackerBinaries"
+        self.source = "https://zeustracker.abuse.ch/monitor.php?urlfeed=binaries"
+        self.description = "This feed shows the latest 50 ZeuS binary URLs."
 ```
-The class is initialized by calling its `super` constructor method. Easy enough, right?
+
+The class is initialised by calling its `super` constructor method. Easy enough, right?
 
 This is the `update` method, the one that the `Feed` class expects you to implement:
 
 ```python
 def update(self):
-	try:
-		feed = urllib2.urlopen("https://zeustracker.abuse.ch/monitor.php?urlfeed=binaries")
-		self.status = "OK"
-	except Exception, e:
-		self.status = "ERROR: " + str(e)
-		return False
-	
-	children = ["title", "link", "description", "guid"]
-	main_node = "item"
-	
-
-	tree = etree.parse(feed)
-	for item in tree.findall("//%s"%main_node):
-		dict = {}
-		for field in children:
-			dict[field] = item.findtext(field)
-
-		self.analyze(dict)
-
-	return True
+    for dict in self.update_xml('item', ["title", "link", "description", "guid"]):
+        self.analyze(dict)
 ```
 
-1. First thing we do is to fetch the data. In this case, we're opening the URL https://zeustracker.abuse.ch/monitor.php?urlfeed=binaries. 
-2. Since we're getting XML back, we're parsing it using `lxml`'s `etree`, a python library for parsing XML trees. In this case, we want to focus on `item` nodes and their children `title`, `link`, `description`, and `guid`. 
-3. We save this into a dictionary for easier reference. 
-4. For each `dict` variable thus created, we call the `analyze(dict)` method of our `ZeusTrackerBinaries` class.
+1. First thing we do is to fetch the data. In this case, we're calling the `update_xml` method. This will automatically use the source defined in `__init__`: `https://zeustracker.abuse.ch/monitor.php?urlfeed=binaries`. 
+2. `update_xml` will automatically parse the XML structure `<item><title></title><link></link><description></description><guid></guid></item>`. If your XML structure differs from this, then you'll have to parse the XML yourself.
+3. The returned dictionaries `{'description`: ..., `title`: ..., etc}` are sent to the `analyze` method
 
 Let's take a look at the `analyze` method:
 
 ```python
 def analyze(self, dict):
-		
-	# We create an Evil object. Evil objects are what Malcom uses
-	# to store anything it considers evil. Malware, spam sources, etc.
-	# Remember that you can create your own datatypes, if need be.
+        evil = dict
 
-	evil = Evil()
+        url = Url(re.search("URL: (?P<url>\S+),", dict['description']).group('url'))
+        evil['id'] = md5.new(re.search(r"id=(?P<id>[a-f0-9]+)", dict['guid']).group('id')).hexdigest()
 
-	# We start populating the Evil() object's attributes with
-	# information from the dict we parsed earlier
+        try:
+            date_string = re.search(r"\((?P<date>[0-9\-]+)\)", dict['title']).group('date')
+            evil['date_added'] = datetime.datetime.strptime(date_string, "%Y-%m-%d")
+        except AttributeError, e:
+            print "Date not found!"
 
-	evil['feed'] = "ZeusTrackerBinaries"
-	evil['url'] = toolbox.find_urls(dict['description'])[0]
-	
-	# description
-	evil['description'] = dict['link'] + " " + dict['description'] 
-
-	# status
-	if dict['description'].find("offline") != -1:
-		evil['status'] = "offline"
-	else:
-		evil['status'] = "online"
-
-	# md5 
-	md5 = re.search("MD5 hash: (?P<md5>[0-9a-f]{32,32})",dict['description'])
-	if md5 != None:
-		evil['md5'] = md5.group('md5')
-	else:
-		evil['md5'] = "No MD5"
-	
-	# linkback
-	evil['source'] = dict['guid']
-
-	# type
-	evil['type'] = 'evil'
-
-	# context
-	evil['context'] += ['zeus', 'malware', 'ZeusTrackerBinaries']
-
-	# date_retreived
-	evil['date_retreived'] = datetime.datetime.utcnow()
-
-	# This is important. Values have to be unique, since it's this way that
-	# Malcom will identify them in the database.
-	# This is probably not the best way, but it will do for now.
-
-	evil['value'] = "ZeuS bot"
-	if md5:
-		evil['value'] += " (MD5: %s)" % evil['md5']
-	else:
-		evil['value'] += " (URL: %s)" % evil['url']
-
-	# Save elements to DB. The status field will contain information on 
-	# whether this element already existed in the DB.
-
-	evil, status = self.analytics.save_element(evil, with_status=True)
-	if status['updatedExisting'] == False:
-		self.elements_fetched += 1
-
-	# Create an URL element
-	url = Url(evil['url'], ['evil', 'ZeusTrackerBinaries'])
-
-	# Save it to the DB.
-	url, status = self.analytics.save_element(url, with_status=True)
-	if status['updatedExisting'] == False:
-		self.elements_fetched += 1
-
-	# Connect the URL element to the Evil element
-	self.analytics.data.connect(url, evil, ['hosting'])
+        url.add_evil(evil)
+        self.commit_to_db(url)
 ```
-
-The important part is at the end, where the `Evil` and `Url` elements are commited to the DB, and connected together. If the URL was already in base, it will still keep its old connections!
-
-### Shortcuts
-
-In the previous example, we commited the element to the DB manually. This provides good flexibility when several elements need to be added or complex connections need to be made. In the great majority of cases, you'll be dealing with feeds which produce two elements: An `Evil` element associated with an `URL`, `IP`, or `Hostname` element. If that's the case, then you can just have the `analytics` function return an `(elt, evil)` tuple.
