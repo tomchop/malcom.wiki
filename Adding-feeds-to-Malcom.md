@@ -79,7 +79,8 @@ You should create a `Hostname` element representing `this-should-be-suspended.no
 
 Then, you should create a dictionary containing the intel you want to attach to this element:
 
-    family, infrastructure_type, status = 'Citadel-C&C'.split('-')
+    hostname, what, status = line.split(';')
+    family, infrastructure_type = what.split('-')
     intel = {'family': family, 'infrastructure_type': infrastructure_type, 'status': status}
 
 Before calling `add_evil`, the `intel` dictionary needs to have a few mandatory keys:
@@ -90,9 +91,11 @@ Before calling `add_evil`, the `intel` dictionary needs to have a few mandatory 
 * `date_added`: Optional - can come in handy if the feed has a timestamp for its entries. If not specified, it will be set to `datetime.datetime.utcnow()`.
 
     intel['id'] = '{}{}'.format(domain, infrastructure_type)  # You can also MD5 the whole thing to save storage
-    intel['description'] = 'Listed as a {}. Status: {}'.format(infrastructure_type, status)
+    intel['description'] = 'Listed as a {} {}. Status: {}'.format(infrastructure_type, family, status)
     intel['source'] = 'InternalFeed1'  # This would be set to the feed name by default if using one of the helper methods
     h.add_evil(intel)  # Done!
+
+It might seem redundant to store a `description` variable besides the other variables, but a human-readable format is easier to understand than just key-value sets.
  
 ### How to insert elements into the DB
 
