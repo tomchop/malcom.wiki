@@ -90,7 +90,7 @@ Before calling `add_evil`, the `intel` dictionary needs to have a few mandatory 
 * `description`: A human-readable description of the intel. This is **why** the element was listed on the feed.
 * `date_added`: Optional - can come in handy if the feed has a timestamp for its entries. If not specified, it will be set to `datetime.datetime.utcnow()`.
 
-    intel['id'] = '{}{}'.format(domain, infrastructure_type)  # You can also MD5 the whole thing to save storage
+    intel['id'] = '{}{}'.format(hostname, infrastructure_type)  # You can also MD5 the whole thing to save storage
     intel['description'] = 'Listed as a {} {}. Status: {}'.format(infrastructure_type, family, status)
     intel['source'] = 'InternalFeed1'  # This would be set to the feed name by default if using one of the helper methods
     h.add_evil(intel)  # Done!
@@ -103,10 +103,11 @@ You insert elements into the db using the `Feed.commit_to_db(element)` method. T
 
 You would save the hostname we previously found with:
 
-    h_from_db = self.commit_to_db(h)
+    h_from_db = self.commit_to_db(hostname)
 
 You can also link elements between them. For example, imagine the line you're analysing also has the IP address the domain resolved to at the time it was added. You can add it to the database and link it using the `Model.connect()` method:
     
+    _, _, _, ip = "this-should-be-suspended.no-ip.org;Citadel-C&C;online;127.0.0.1".split(';')
     ip_from_db = self.commit_to_db(ip)
     self.model.connect(h_from_db, ip_from_db)
 
