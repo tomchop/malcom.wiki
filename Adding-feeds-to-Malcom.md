@@ -159,3 +159,5 @@ def analyze(self, dict):
         url.add_evil(evil)
         self.commit_to_db(url)
 ```
+
+And Bob's your uncle!
