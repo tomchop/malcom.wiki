@@ -85,15 +85,20 @@ Then, you should create a dictionary containing the intel you want to attach to 
 
 Before calling `add_evil`, the `intel` dictionary needs to have a few mandatory keys:
 
-* `id` : This basically defines when the intel will be overwritten. Think of it as the "primary key" of your intel. For example, if you set this to the domain name, then if on the next feed run the type switches from `Citadel-C&C` to `Dridex-C&C`, it will overwrite the previous record, and you will lose the previous intel. If you set `id` to `domain+type`, then it will store every last occurrence of `domain` being a Citadel or Dridex C&C. It's up to you to choose when you want to overwrite and when you'd rather update. Since this situation is still pretty rare, `id` will probably set to `source` by default in the future. 
 * `source`: The source where the intel comes from. This key is added automatically if you use `update_xml` or `update_lines` to feed data to the `analytics` function.
 * `description`: A human-readable description of the intel. This is **why** the element was listed on the feed.
 * `date_added`: Optional - can come in handy if the feed has a timestamp for its entries. If not specified, it will be set to `datetime.datetime.utcnow()`.
 
-    intel['id'] = '{}{}'.format(hostname, infrastructure_type)  # You can also MD5 the whole thing to save storage
-    intel['description'] = 'Listed as a {} {}. Status: {}'.format(infrastructure_type, family, status)
-    intel['source'] = 'InternalFeed1'  # This would be set to the feed name by default if using one of the helper methods
-    h.add_evil(intel)  # Done!
+Lastly, an optional but very useful key:
+
+* `id` : This basically defines when the intel will be overwritten. Think of it as the "primary key" of your intel. For example, if you set this to the domain name, then if on the next feed run the type switches from `Citadel-C&C` to `Dridex-C&C`, it will overwrite the previous record, and you will lose the previous intel. If you set `id` to `domain+type`, then it will store every last occurrence of `domain` being a Citadel or Dridex C&C. It's up to you to choose when you want to overwrite and when you'd rather update. Since this situation is still pretty rare, `id` will probably set to `source` by default in the future. 
+
+```python
+intel['id'] = '{}{}'.format(hostname, infrastructure_type)  # You can also MD5 the whole thing to save storage
+intel['description'] = 'Listed as a {} {}. Status: {}'.format(infrastructure_type, family, status)
+intel['source'] = 'InternalFeed1'  # This would be set to the feed name by default if using one of the helper methods
+h.add_evil(intel)  # Done!
+```
 
 It might seem redundant to store a `description` variable besides the other variables, but a human-readable format is easier to understand than just key-value sets.
  
