@@ -1,25 +1,24 @@
-#To install Suricata
+# Install Suricata
 
-_sudo add-apt-repository ppa:oisf/suricata-stable_
+    $ sudo add-apt-repository ppa:oisf/suricata-stable
+    $ sudo apt-get update
+    $ sudo apt-get install suricata
 
-_sudo apt-get update_
+Check if Suricata is correctly installed:
 
-_sudo apt-get install suricata_
+    $ suricata -V
 
-To check if Suricata is correctly installed: 
+To stop the Suricata service:
 
-_suricata -v_
+    $ sudo service suricata stop
 
-You stop Suricata service:
+# Configure Suricata
 
-sudo service suricata stop
-
-#Configure Suricata
-
-open /etc/suricata/suricata.yaml
+Open `/etc/suricata/suricata.yaml`
 
 and set:
 
+```
 - file-store:
       enabled: yes       # set to yes to enable
       log-dir: files    # directory to store the files
@@ -29,10 +28,10 @@ and set:
 - files:
             force-magic: yes   # force logging magic on all logged files
             force-md5: yes
+```
 
-and /etc/suricata/rules/files.rules
+Edit `/etc/suricata/rules/files.rules` and add the following rule at the end of the file:
 
-add this alert:
+`alert http any any -> any any (msg:"FILE store all";filestore; sid:1; rev:1;)`
 
-alert http any any -> any any (msg:"FILE store all";filestore; sid:1; rev:1;)
-
+Do not forget co copy the `suricata.conf.example` to `suricata.conf` in the plugin's directory.
